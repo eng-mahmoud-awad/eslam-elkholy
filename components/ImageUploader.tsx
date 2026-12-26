@@ -10,16 +10,143 @@ const t = siteConfig.texts.uploader;
 
 export type UploadedImage = { url: string; publicId: string };
 
-const MAX_MB = 10;
+/** Raw file size accepted before client-side WebP compression (supports DSLR/phone originals). */
+const MAX_INPUT_MB = 25;
+/** Cloudinary free-tier per-file upload limit after compression. */
+const MAX_UPLOAD_MB = 10;
+/** High-resolution luxury target (2K edge) preserving crisp wood & fabric textures. */
+const MAX_DIMENSION = 2048;
+/** High perceptual quality WebP factor (~85–90% smaller than raw JPEG/PNG with near-lossless visual detail). */
+const WEBP_QUALITY = 0.88;
+const UPLOAD_CONCURRENCY = 2;
 
-async function uploadOne(file: File): Promise<UploadedImage> {
+type DecodedSource = {
+  source: CanvasImageSource;
+  width: number;
+  height: number;
+  cleanup: () => void;
+};
+
+async function decodeImageFile(file: File): Promise<DecodedSource> {
+  if (typeof createImageBitmap === "function") {
+    try {
+      const bitmap = await createImageBitmap(file, {
+        imageOrientation: "from-image",
+      });
+      return {
+        source: bitmap,
+        width: bitmap.width,
+        height: bitmap.height,
+        cleanup: () => bitmap.close(),
+      };
+    } catch {
+      // Fall back to HTMLImageElement below
+    }
+  }
+
+  const objectUrl = URL.createObjectURL(file);
+  try {
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const el = new Image();
+      el.onload = () => resolve(el);
+      el.onerror = () => reject(new Error("تعذر قراءة ملف الصورة"));
+      el.src = objectUrl;
+    });
+    return {
+      source: img,
+      width: img.naturalWidth || img.width,
+      height: img.naturalHeight || img.height,
+      cleanup: () => URL.revokeObjectURL(objectUrl),
+    };
+  } catch (err) {
+    URL.revokeObjectURL(objectUrl);
+    throw err;
+  }
+}
+
+/**
+ * Compresses & converts an image File in the browser to high-resolution WebP
+ * (up to 2048px longest side at 88% quality) while preserving EXIF orientation
+ * and transparency. Skips SVG/GIF and falls back safely if WebP encoding is
+ * unsupported or larger than an already-optimized small image.
+ */
+async function compressToLuxuryWebP(file: File): Promise<File> {
+  if (
+    file.type === "image/svg+xml" ||
+    file.type === "image/gif" ||
+    typeof document === "undefined"
+  ) {
+    return file;
+  }
+
+  let decoded: DecodedSource | null = null;
+  try {
+    decoded = await decodeImageFile(file);
+    const { source, width: srcW, height: srcH } = decoded;
+    if (!srcW || !srcH) return file;
+
+    const scale = Math.min(1, MAX_DIMENSION / Math.max(srcW, srcH));
+    const targetW = Math.max(1, Math.round(srcW * scale));
+    const targetH = Math.max(1, Math.round(srcH * scale));
+
+    const canvas = document.createElement("canvas");
+    canvas.width = targetW;
+    canvas.height = targetH;
+
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return file;
+
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(source, 0, 0, targetW, targetH);
+
+    const blob = await new Promise<Blob | null>((resolve) =>
+      canvas.toBlob(resolve, "image/webp", WEBP_QUALITY)
+    );
+
+    // Release backing canvas memory immediately
+    canvas.width = 0;
+    canvas.height = 0;
+
+    if (!blob || blob.type !== "image/webp") {
+      return file;
+    }
+
+    // Keep original only if it was already smaller AND within target dimensions & upload limit
+    if (
+      blob.size >= file.size &&
+      scale === 1 &&
+      file.size <= MAX_UPLOAD_MB * 1024 * 1024
+    ) {
+      return file;
+    }
+
+    const baseName = file.name.replace(/\.[^.]+$/, "") || "furniture";
+    return new File([blob], `${baseName}.webp`, {
+      type: "image/webp",
+      lastModified: Date.now(),
+    });
+  } catch {
+    return file;
+  } finally {
+    decoded?.cleanup();
+  }
+}
+
+async function uploadOne(rawFile: File): Promise<UploadedImage> {
+  const optimizedFile = await compressToLuxuryWebP(rawFile);
+
+  if (optimizedFile.size > MAX_UPLOAD_MB * 1024 * 1024) {
+    throw new Error(t.maxSize(MAX_UPLOAD_MB));
+  }
+
   const signRes = await fetch("/api/cloudinary/sign", { method: "POST" });
   if (!signRes.ok) throw new Error(t.signFailed);
   const { signature, timestamp, apiKey, cloudName, folder } =
     await signRes.json();
 
   const form = new FormData();
-  form.append("file", file);
+  form.append("file", optimizedFile);
   form.append("api_key", apiKey);
   form.append("timestamp", String(timestamp));
   form.append("signature", signature);
@@ -37,6 +164,26 @@ async function uploadOne(file: File): Promise<UploadedImage> {
     throw new Error(data?.error?.message ?? `${t.uploadFailed} (${res.status})`);
   }
   return { url: data.secure_url, publicId: data.public_id };
+}
+
+async function mapWithConcurrency<T, R>(
+  items: T[],
+  limit: number,
+  worker: (item: T) => Promise<R>
+): Promise<R[]> {
+  const results = new Array<R>(items.length);
+  let cursor = 0;
+  const runners = Array.from(
+    { length: Math.min(limit, items.length) },
+    async () => {
+      while (cursor < items.length) {
+        const index = cursor++;
+        results[index] = await worker(items[index]);
+      }
+    }
+  );
+  await Promise.all(runners);
+  return results;
 }
 
 export default function ImageUploader({
@@ -59,8 +206,8 @@ export default function ImageUploader({
       .filter((f) => f.type.startsWith("image/"))
       .slice(0, Math.max(max - value.length, 0));
 
-    if (files.some((f) => f.size > MAX_MB * 1024 * 1024)) {
-      toast.error(t.maxSize(MAX_MB));
+    if (files.some((f) => f.size > MAX_INPUT_MB * 1024 * 1024)) {
+      toast.error(t.maxSize(MAX_INPUT_MB));
       return;
     }
     if (files.length === 0) {
@@ -69,9 +216,13 @@ export default function ImageUploader({
     }
 
     setBusy(true);
-    const tid = toast.loading(t.uploading);
+    const tid = toast.loading("جاري ضغط الصور بجودة WebP الفاخرة ورفعها...");
     try {
-      const uploaded = await Promise.all(files.map(uploadOne));
+      const uploaded = await mapWithConcurrency(
+        files,
+        UPLOAD_CONCURRENCY,
+        uploadOne
+      );
       onChange([...value, ...uploaded]);
       toast.success(uploaded.length > 1 ? t.uploadedMany : t.uploadedOne, {
         id: tid,
@@ -173,7 +324,7 @@ export default function ImageUploader({
               {busy ? t.busy : t.add}
             </span>
             <span className="text-[11px] text-stone-muted">
-              حتى <span dir="ltr">{MAX_MB}MB</span> ·{" "}
+              ضغط WebP تلقائي · حتى <span dir="ltr">{MAX_INPUT_MB}MB</span> ·{" "}
               <span dir="ltr">
                 {value.length}/{max}
               </span>
