@@ -1,22 +1,40 @@
-# الأسمر — معرض أثاث
+# إسلام الخولي للأثاث الفاخر — Eslam Elkholy Luxury Furniture
 
-## تشغيل
-1. `npm install`
-2. انسخ `.env.example` إلى `.env.local` واملأ القيم
-3. `npm run dev`
+الموقع الرسمي والأرشيف الرقمي لمعرض **إسلام الخولي للأثاث الفاخر** بدمياط (الشعراء - بجوار بنزينة موبل)، مبني وفق نظام التصميم المعماري الداكن (**Espresso `#271A14` · Brushed Gold `#B89B72` · Ivory `#F6F3EC`**).
 
-## API
-| Method | Path | Access |
-|---|---|---|
-| POST | /api/admin/login `{password}` | public |
-| POST | /api/admin/logout | public |
-| GET | /api/categories | public |
-| POST | /api/categories | admin |
-| PUT / DELETE | /api/categories/:id | admin |
-| GET | /api/products?category=<id> (&all=1 للأدمن) | public |
-| POST | /api/products | admin |
-| GET | /api/products/:idOrSlug | public |
-| PUT / DELETE | /api/products/:id | admin |
-| GET | /api/settings | public |
-| PUT | /api/settings | admin |
-| POST | /api/upload/sign | admin |
+## التقنيات المستخدمة
+- **Next.js 15** (App Router + Server Actions + ISR)
+- **React 19** + **TypeScript**
+- **Tailwind CSS v4** (`@tailwindcss/postcss` + `@theme inline`)
+- **Prisma + MongoDB** (إدارة الأقسام والقطع)
+- **Cloudinary** (رفع وتحسين صور المنتجات)
+
+## التشغيل المحلي
+1. تثبيت الحزم:
+   ```bash
+   npm install
+   ```
+2. إعداد متغيرات البيئة في ملف `.env`:
+   - `DATABASE_URL`
+   - `ADMIN_USERNAME` / `ADMIN_PASSWORD`
+   - `CLOUDINARY_CLOUD_NAME` / `CLOUDINARY_API_KEY` / `CLOUDINARY_API_SECRET`
+   - `NEXT_PUBLIC_SITE_URL`
+3. تشغيل خادم التطوير:
+   ```bash
+   npm run dev
+   ```
+
+## الإعدادات المركزية (`site.config.ts`)
+جميع بيانات العلامة التجارية، أرقام التواصل الثلاثة، العنوان، الألوان، والخطوط مجمعة في ملف `site.config.ts`:
+- **العنوان:** دمياط - الشعراء - بجوار بنزينة موبل
+- **الحاج إسلام:** `01220552921`
+- **خدمة العملاء:** `01092114250`
+- **خدمة العملاء ٢:** `01556680199`
+
+## المسارات الرئيسية
+| المسار | الوصف |
+|---|---|
+| `/` | واجهة المعرض الرئيسية، المجموعات المختارة، الأرشيف الكامل، والتواصل المباشر |
+| `/login` | بوابة تسجيل دخول الإدارة |
+| `/dashboard` | لوحة تحكم إدارة الأقسام والمنتجات والصور |
+| `/api/cloudinary/sign` | توقيع رفع الصور المباشر إلى Cloudinary (للمشرفين) |

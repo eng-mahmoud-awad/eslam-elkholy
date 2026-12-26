@@ -4,19 +4,26 @@ import { placeholder, type CatalogCategory, type Kind, type Product } from "./da
 
 const KINDS = ["bed", "dining", "sofa", "kids"];
 
+
 export async function getCatalog(): Promise<{
   categories: CatalogCategory[];
   products: Product[];
 }> {
-  const rows = await prisma.category.findMany({
-    orderBy: { order: "asc" },
-    include: {
-      products: {
-        where: { isActive: true },
-        orderBy: [{ order: "asc" }, { createdAt: "asc" }],
+  let rows;
+  try {
+    rows = await prisma.category.findMany({
+      orderBy: { order: "asc" },
+      include: {
+        products: {
+          where: { isActive: true },
+          orderBy: [{ order: "asc" }, { createdAt: "asc" }],
+        },
       },
-    },
-  });
+    });
+  } catch (err: any) {
+    console.error("FULL PRISMA ERROR:", JSON.stringify(err.meta ?? err, null, 2));
+    throw err;
+  }
 
   const withProducts = rows.filter((c) => c.products.length > 0);
 

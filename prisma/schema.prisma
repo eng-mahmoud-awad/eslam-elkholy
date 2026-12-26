@@ -45,3 +45,27 @@ model Settings {
   aboutText      String
   logoUrl        String?
 }
+
+model ClientPhoto {
+  id         String   @id @default(auto()) @map("_id") @db.ObjectId
+  caption    String?
+  clientName String?
+  location   String?
+  imageUrl   String
+  publicId   String   @default("")
+  order      Int      @default(0)
+  isActive   Boolean  @default(true)
+  createdAt  DateTime @default(now())
+}
+
+model ClientReview {
+  id         String   @id @default(auto()) @map("_id") @db.ObjectId
+  clientName String
+  city       String?
+  rating     Int      @default(5)
+  comment    String
+  product    String?
+  order      Int      @default(0)
+  isActive   Boolean  @default(true)
+  createdAt  DateTime @default(now())
+}

@@ -1,43 +1,163 @@
 @import "tailwindcss";
 
+/* =============================================================================
+ *  ESLAM ELKHOLY LUXURY FURNITURE — Quiet Architectural Dark Luxury System
+ *  Fuses Archive Bloom architectural geometry (0px corners, 1px gold hairlines)
+ *  with Eslam Elkholy's official Brand Book (Espresso #271A14, Gold #B89B72, Ivory #F6F3EC).
+ *
+ *  IMPORTANT: Literal hex values are declared directly in @theme inline so
+ *  Tailwind CSS v4 opacity modifiers (e.g. border-champagne/15, bg-charcoal/90)
+ *  compile cleanly everywhere.
+ * ========================================================================== */
+
 :root {
-  color-scheme: light;
-  --background: #FBF4EE;
-  --foreground: #3B2A25;
+  color-scheme: dark;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-  --font-plex: var(--font-plex);
+  /* Official Font Stacks */
+  --font-sans: "Cairo", "Montserrat", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-display: "Amiri", "Cairo", Georgia, serif;
+  --font-display-en: "Playfair Display", Georgia, serif;
 
-  --color-bg: #FBF4EE;
-  --color-surface: #FFFFFF;
-  --color-ink: #3B2A25;
-  --color-muted: #7A6A63;
-  --color-brand: #C8532F;
-  --color-accent: #E8795A;
-  --color-deep: #7A2A2A;
-  --color-line: #F0DDD1;
-  --color-wa: #1FA855;
+  /* Eslam Elkholy × Archive Bloom Luxury Palette */
+  --color-obsidian: #0D0907;
+  --color-charcoal: #140E0B;
+  --color-background: #1A120E;
+  --color-popover: #1F1611;
+  --color-panel: #271A14;
+  --color-surface: #2E2019;
+  --color-surface-elevated: #3B2920;
+  --color-walnut: #6B5242;
+  --color-champagne: #B89B72;
+  --color-champagne-bright: #CEB38C;
+  --color-alabaster: #F6F3EC;
+  --color-alabaster-soft: #DFD8CC;
+  --color-stone: #B5AA9C;
+  --color-stone-muted: #968A7C;
+  --color-stone-dim: #73675B;
+
+  /* Backward-compatible legacy tokens mapped to dark luxury tokens */
+  --color-bg: #1A120E;
+  --color-header: #140E0B;
+  --color-ink: #F6F3EC;
+  --color-muted: #B5AA9C;
+  --color-brand: #B89B72;
+  --color-brand-hover: #CEB38C;
+  --color-accent: #B89B72;
+  --color-accent-dark: #9A7E56;
+  --color-deep: #0D0907;
+  --color-deep-ink: #DFD8CC;
+  --color-line: #3B2920;
+  --color-whatsapp: #B89B72;
+  --color-danger: #E07A72;
+  --color-danger-soft: #2B1616;
+  --color-danger-soft-hover: #3A1D1D;
 }
 
 html {
   scroll-behavior: smooth;
-  scroll-padding-top: calc(72px + env(safe-area-inset-top, 0px));
+  scroll-padding-top: calc(76px + env(safe-area-inset-top, 0px));
+  background-color: #1A120E;
+  color: #F6F3EC;
+  scrollbar-width: thin;
+  scrollbar-color: #3B2920 #140E0B;
 }
 
 body {
-  background-color: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-plex), system-ui, "Segoe UI", Tahoma, sans-serif;
-  line-height: 1.8;
-  font-size: 17px;
+  background-color: #1A120E;
+  color: #F6F3EC;
+  font-family: "Cairo", "Montserrat", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  line-height: 1.7;
+  font-size: 16px;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
 }
 
+/* Editorial Display Typography Helpers (Arabic RTL safe — no cursive disconnection) */
+.font-display-ar {
+  font-family: "Amiri", "Cairo", Georgia, serif;
+  letter-spacing: 0.005em;
+}
+
+.font-display-en {
+  font-family: "Playfair Display", Georgia, serif;
+  letter-spacing: 0.02em;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Text Selection */
+::selection {
+  background-color: #B89B72;
+  color: #140E0B;
+}
+
+/* Architectural Focus Ring */
 :focus-visible {
-  outline: 3px solid #E8795A;
+  outline: 1.5px solid #B89B72;
   outline-offset: 2px;
+}
+
+/* Custom Dark Luxury Scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #140E0B;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #3B2920;
+  border-radius: 0px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #B89B72;
+}
+
+/* Continuous Infinite RTL Marquee */
+@keyframes marquee-scroll-rtl {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(50%);
+  }
+}
+
+.animate-marquee-rtl {
+  animation: marquee-scroll-rtl 58s linear infinite;
+  will-change: transform;
+}
+
+.animate-marquee-rtl-slow {
+  animation: marquee-scroll-rtl 68s linear infinite;
+  will-change: transform;
+}
+
+.marquee-wrapper:hover .marquee-track,
+.marquee-wrapper:hover .animate-marquee-rtl,
+.marquee-wrapper:hover .animate-marquee-rtl-slow,
+.marquee-wrapper:focus-within .marquee-track,
+.marquee-wrapper:focus-within .animate-marquee-rtl,
+.marquee-wrapper:focus-within .animate-marquee-rtl-slow {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .animate-marquee-rtl,
+  .animate-marquee-rtl-slow,
+  .marquee-track {
+    animation: none !important;
+    transform: none !important;
+  }
 }

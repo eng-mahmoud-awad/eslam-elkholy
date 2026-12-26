@@ -1,83 +1,114 @@
 import "./globals.css";
 import type { Metadata, Viewport } from "next";
-import type { ReactNode } from "react";
-import {  IBM_Plex_Sans_Arabic } from "next/font/google";
+import type { CSSProperties, ReactNode } from "react";
 import { Toaster } from "react-hot-toast";
+import { siteConfig, cssVariables, googleFontsUrl } from "../site.config";
 
+const { brand, colors } = siteConfig;
 
+function resolveSiteUrl(): string {
+  const raw =
+    process.env.NEXT_PUBLIC_SITE_URL?.trim() ||
+    (process.env.VERCEL_PROJECT_PRODUCTION_URL
+      ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL.trim()}`
+      : "https://eslam-elkholy.vercel.app");
 
-const plex = IBM_Plex_Sans_Arabic({
-  subsets: ["arabic", "latin"],
-  weight: ["400", "500", "700"],
-  variable: "--font-plex",
-  display: "swap",
-});
+  const withProtocol = /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
+  return withProtocol.replace(/\/+$/, "");
+}
 
-const siteUrl =
-  process.env.NEXT_PUBLIC_SITE_URL ??
-  (process.env.VERCEL_PROJECT_PRODUCTION_URL
-    ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
-    : "http://localhost:3000");
+const siteUrl = resolveSiteUrl();
 
-const siteName = "الخولي للأثاث";
-const description =
-  "معرض الخولي للأثاث: غرف نوم وسفرة وصالونات وغرف أطفال بخامات متينة وتصميمات عصرية، مع التوصيل والتركيب.";
+const siteName = brand.name;
+const description = brand.description;
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: siteName,
-    template: `%s | ${siteName}`,
+    default: `${brand.name} | ${brand.englishName}`,
+    template: `%s | ${brand.shortName}`,
   },
   description,
-  applicationName: siteName,
+  applicationName: brand.shortName,
+  keywords: [
+    "إسلام الخولي",
+    "إسلام الخولي للأثاث",
+    "إسلام الخولي للأثاث الفاخر",
+    "Eslam Elkholy",
+    "Eslam Elkholy Luxury Furniture",
+    "أثاث دمياط",
+    "معرض أثاث دمياط الشعراء",
+    "غرف نوم فاخرة",
+    "غرف سفرة",
+    "صالونات وركنات",
+  ],
   alternates: { canonical: "/" },
   robots: { index: true, follow: true },
   openGraph: {
     type: "website",
-    locale: "ar_EG",
+    locale: brand.locale,
     url: "/",
     siteName,
-    title: siteName,
+    title: `${brand.name} — ${brand.tagline}`,
     description,
     images: [
       {
-        url: "/og.png",
-        width: 1200,
-        height: 630,
+        url: brand.ogImage,
+        width: 1000,
+        height: 1000,
         alt: siteName,
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: siteName,
+    title: `${brand.name} — ${brand.tagline}`,
     description,
-    images: ["/kholy-profile-.jpg"],
+    images: [brand.twitterImage],
   },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#C8532F",
+  themeColor: colors.charcoal,
+  colorScheme: "dark",
   width: "device-width",
   initialScale: 1,
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="ar" dir="rtl">
-      <body className={` ${plex.variable}`}>
+    <html
+      lang={brand.lang}
+      dir={brand.dir}
+      className="dark"
+      style={cssVariables() as CSSProperties}
+    >
+      <head>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
+        <link rel="stylesheet" href={googleFontsUrl} />
+      </head>
+      <body className="bg-background text-alabaster font-sans antialiased selection:bg-champagne selection:text-charcoal">
         <Toaster
           position="top-center"
           toastOptions={{
             duration: 3500,
             style: {
-              direction: "rtl",
-              fontFamily: "var(--font-plex), Tahoma, Arial, sans-serif",
-              border: "1px solid #F0DDD1",
-              color: "#3B2A25",
+              direction: brand.dir,
+              fontFamily: '"Cairo", "Montserrat", sans-serif',
+              background: colors.panel,
+              color: colors.alabaster,
+              border: "1px solid rgba(184, 155, 114, 0.35)",
+              borderRadius: "0px",
+              padding: "12px 18px",
+              fontSize: "14px",
             },
-            success: { iconTheme: { primary: "#C8532F", secondary: "#FFFFFF" } },
+            success: {
+              iconTheme: { primary: colors.champagne, secondary: colors.charcoal },
+            },
+            error: {
+              iconTheme: { primary: colors.danger, secondary: colors.charcoal },
+            },
           }}
         />
         {children}
